@@ -33,7 +33,7 @@
 - **修复启动闪退 / Failed to autopick runtime**：
   - 启动前自动安装该版本需要的 Java 8/17/21
   - 把 Pojav profile 的 javaDir 直接绑定到 `pojav://17` / `pojav://21`，不再依赖 autopick
-  - 新包 versionCode **172021** / versionName **MCLite-B-2.6**
+  - 新包 versionCode **172022** / versionName **MCLite-B-3.10**
 - **修复 1.21.4 的 libglfw.so 闪退**：
   - Pojav 自定义 `lwjgl-glfw-classes` 排到游戏自带 stock LWJGL 前面
   - 避免加载 stock GLFW 类后去找不存在的 `libglfw.so`
@@ -91,3 +91,7 @@ x86_64 模拟器上内置 JRE 是 arm64；换用 x86_64 JRE 后能跑到 Minecra
 - release 包名与稳定版 3.9 不同，可共存。
 - 之前装过 debug 混合包需先卸载。
 - 备份 keystore。
+
+## 3.10
+- 自动检测 GitHub 最新 Release：版本号不同就弹更新提示
+- 按平台选择 APK / exe 下载地址

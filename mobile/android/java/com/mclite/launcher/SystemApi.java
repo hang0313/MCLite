@@ -3,9 +3,15 @@ package com.mclite.launcher;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 系统 / 设置 / 任务队列接口：/api/status、/api/config、/api/tasks*、/api/java*。
@@ -18,6 +24,7 @@ public final class SystemApi implements Api.Module {
     @Override
     public Object get(String path, Map<String, String> q) throws Exception {
         if (path.equals("/api/status")) return status();
+        if (path.equals("/api/update")) return update();
         if (path.equals("/api/tasks")) {
             JSONObject o = ok();
             o.put("tasks", new JSONArray(Launcher.get().tasks.list()));
@@ -177,6 +184,107 @@ public final class SystemApi implements Api.Module {
                 }
             }
         };
+    }
+
+    // ---------------- 自动更新 ----------------
+
+    private static long sUpdateAt;
+    private static JSONObject sUpdateCache;
+
+    private static synchronized JSONObject update() {
+        if (sUpdateCache != null && System.currentTimeMillis() - sUpdateAt < 10 * 60 * 1000L) {
+            return sUpdateCache;
+        }
+        JSONObject o = new JSONObject();
+        try {
+            Platform platform = Launcher.get().platform;
+            String current = platform.appVersion("");
+            String pkg = "";
+            try {
+                pkg = platform.deviceInfo().optString("package", "");
+            } catch (Throwable ignored) { }
+            boolean pojav = pkg.endsWith(".pojav");
+
+            HttpURLConnection c = (HttpURLConnection) new URL(
+                    "https://api.github.com/repos/hang0313/MCLite/releases/latest").openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(10000);
+            c.setRequestProperty("User-Agent", "MCLite/" + current);
+            c.setRequestProperty("Accept", "application/vnd.github+json");
+            JSONObject rel;
+            try {
+                rel = new JSONObject(readAll(c.getInputStream()));
+            } finally {
+                c.disconnect();
+            }
+
+            String latest = rel.optString("tag_name", "");
+            if (latest.startsWith("v") || latest.startsWith("V")) latest = latest.substring(1);
+            String notes = rel.optString("body", "");
+            String page = rel.optString("html_url", "https://github.com/hang0313/MCLite/releases/latest");
+            String download = page;
+            JSONArray assets = rel.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.optJSONObject(i);
+                    if (a == null) continue;
+                    String name = a.optString("name", "").toLowerCase();
+                    boolean match = pojav ? name.contains("pojav") : name.contains("android");
+                    if (match) {
+                        download = a.optString("browser_download_url", page);
+                        break;
+                    }
+                }
+            }
+
+            o.put("ok", true);
+            o.put("current", current);
+            o.put("latest", latest);
+            o.put("has_update", compareVersion(latest, current) > 0);
+            o.put("url", download);
+            o.put("page", page);
+            o.put("notes", notes.length() > 4000 ? notes.substring(0, 4000) : notes);
+            o.put("channel", pojav ? "pojav" : "stable");
+            sUpdateCache = o;
+            sUpdateAt = System.currentTimeMillis();
+        } catch (Throwable t) {
+            try {
+                o.put("ok", false);
+                o.put("error", String.valueOf(t.getMessage() == null ? t : t.getMessage()));
+            } catch (Exception ignored) { }
+        }
+        return o;
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toString("UTF-8");
+    }
+
+    private static int[] versionParts(String s) {
+        Matcher m = Pattern.compile("(\\d+(?:\\.\\d+)*)").matcher(s == null ? "" : s);
+        if (!m.find()) return new int[]{0};
+        String[] p = m.group(1).split("\\.");
+        int[] out = new int[p.length];
+        for (int i = 0; i < p.length; i++) {
+            try { out[i] = Integer.parseInt(p[i]); } catch (Exception ignored) { out[i] = 0; }
+        }
+        return out;
+    }
+
+    private static int compareVersion(String a, String b) {
+        int[] x = versionParts(a), y = versionParts(b);
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            int xi = i < x.length ? x[i] : 0;
+            int yi = i < y.length ? y[i] : 0;
+            if (xi != yi) return xi > yi ? 1 : -1;
+        }
+        return 0;
     }
 
     static JSONObject ok() {

@@ -42,6 +42,10 @@ public final class AndroidPlatform implements Platform {
         this.act = act;
     }
 
+    public MainActivity activity() {
+        return act;
+    }
+
     // ---------------- 目录 ----------------
 
     @Override
@@ -300,6 +304,7 @@ public final class AndroidPlatform implements Platform {
     @Override
     public String appVersion(String pkg) {
         try {
+            if (pkg == null || pkg.isEmpty()) pkg = act.getPackageName();
             PackageInfo pi = act.getPackageManager().getPackageInfo(pkg, 0);
             return pi.versionName == null ? "" : pi.versionName;
         } catch (Throwable t) {
@@ -360,6 +365,7 @@ public final class AndroidPlatform implements Platform {
             o.put("sdk", Build.VERSION.SDK_INT);
             o.put("android", Build.VERSION.RELEASE);
             o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+            o.put("package", act.getPackageName());
             o.put("heap", Runtime.getRuntime().maxMemory() / 1048576L);
             o.put("cores", Runtime.getRuntime().availableProcessors());
             o.put("storageOk", storageReady());

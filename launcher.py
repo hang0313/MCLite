@@ -16,6 +16,7 @@ import threading
 import time
 import traceback
 import urllib.parse
+import urllib.request
 import uuid as uuidlib
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,10 +31,12 @@ from core import (auth, bedrock, bedrock_game, bedrock_mods, config, convert,  #
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
+APP_VERSION = "3.10"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
 _DL_LOCK = threading.Lock()
+_UPDATE_CACHE: dict = {"at": 0.0, "data": None}
 
 # 进程注册表
 _PROCS: list[subprocess.Popen] = []
@@ -76,6 +79,55 @@ def api_status(q: dict) -> dict:
         "config": cfg,
         "played": _played_stats(vers),
     }
+
+
+def _ver_tuple(s: str) -> tuple[int, ...]:
+    m = re.search(r"(\d+(?:\.\d+)*)", s or "")
+    if not m:
+        return (0,)
+    return tuple(int(x) for x in m.group(1).split("."))
+
+
+def api_update(q: dict) -> dict:
+    """检查 GitHub 最新 Release，和当前版本比较。"""
+    now = time.time()
+    cached = _UPDATE_CACHE.get("data")
+    if cached is not None and now - float(_UPDATE_CACHE.get("at") or 0) < 600:
+        return cached
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/hang0313/MCLite/releases/latest",
+            headers={
+                "User-Agent": f"MCLite/{APP_VERSION}",
+                "Accept": "application/vnd.github+json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            rel = json.loads(resp.read().decode("utf-8"))
+        latest = str(rel.get("tag_name", "")).lstrip("vV")
+        notes = str(rel.get("body", ""))
+        page = str(rel.get("html_url") or
+                   "https://github.com/hang0313/MCLite/releases/latest")
+        download = page
+        for a in rel.get("assets") or []:
+            if str(a.get("name", "")).lower().endswith(".exe"):
+                download = a.get("browser_download_url") or page
+                break
+        data = {
+            "ok": True,
+            "current": APP_VERSION,
+            "latest": latest,
+            "has_update": bool(latest) and _ver_tuple(latest) != _ver_tuple(APP_VERSION),
+            "url": download,
+            "page": page,
+            "notes": notes[:4000],
+            "channel": "pc",
+        }
+        _UPDATE_CACHE["at"] = now
+        _UPDATE_CACHE["data"] = data
+        return data
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": str(e), "current": APP_VERSION}
 
 
 def _played_stats(vers: list[dict]) -> list[dict]:
@@ -1060,6 +1112,8 @@ class Handler(BaseHTTPRequestHandler):
     def _api_get(self, path: str, q: dict):
         if path == "/api/status":
             return self._json(api_status(q))
+        if path == "/api/update":
+            return self._json(api_update(q))
         if path == "/api/versions":
             return self._json(api_versions(q))
         if path == "/api/version/check":

@@ -61,6 +61,10 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>
         <span>账号</span>
       </button>
+      <button class="nav-item" data-page="sponsor">
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9A5.5 5.5 0 0 1 12 5.5 5.5 5.5 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>赞助</span>
+      </button>
       <button class="nav-item" data-page="settings">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>设置</span>
@@ -595,6 +599,54 @@
       <div class="account-list" id="accountList"></div>
     </section>
 
+    <!-- ============ 赞助 ============ -->
+    <section class="page" id="page-sponsor">
+      <header class="page-head">
+        <div>
+          <h2>赞助 MCLite</h2>
+          <p class="sub">用爱发电，让启动器持续更新</p>
+        </div>
+      </header>
+
+      <div class="sponsor-hero">
+        <div class="sponsor-heart">❤</div>
+        <div class="sponsor-hero-text">
+          <h3>感谢每一位支持 MCLite 的玩家</h3>
+          <p>MCLite 完全免费开源。如果它帮你省下了折腾启动器的时间，欢迎赞助支持服务器、镜像和后续开发。</p>
+        </div>
+        <div class="sponsor-actions">
+          <a class="sponsor-btn primary" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">邮件联系赞助</a>
+          <button class="ghost-btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('3102327602@qq.com');this.textContent='已复制'">复制邮箱</button>
+        </div>
+      </div>
+
+      <div class="sponsor-grid">
+        <div class="sponsor-card sponsor-afdian">
+          <div class="sponsor-icon">💜</div>
+          <h3>爱发电</h3>
+          <img class="sponsor-afdian-qr" src="sponsor/afdian-qr.png" alt="爱发电赞助二维码">
+          <p>扫码或点按钮打开爱发电，选择金额即可赞助 MCLite。</p>
+          <a class="sponsor-btn primary" href="https://afdian.com/a/hang0313" target="_blank" rel="noopener">打开爱发电赞助</a>
+        </div>
+        <div class="sponsor-card sponsor-qr">
+          <h3>扫码邮件联系</h3>
+          <img src="sponsor/email-qr.png" alt="赞助邮箱二维码">
+          <p class="mono">3102327602@qq.com</p>
+        </div>
+        <div class="sponsor-card">
+          <div class="sponsor-icon">📧</div>
+          <h3>邮件赞助</h3>
+          <p>赞助、定制、服务器支持都可以邮件联系。标题备注「MCLite 赞助」和你的称呼。</p>
+          <a class="sponsor-btn" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">发邮件</a>
+        </div>
+      </div>
+
+      <div class="sponsor-thanks">
+        <h3>赞助名单</h3>
+        <p class="muted">感谢名单整理中。赞助后如果希望署名，请在邮件里告诉我。</p>
+      </div>
+    </section>
+
     <!-- ============ 设置 ============ -->
     <section class="page" id="page-settings">
       <header class="page-head">
@@ -681,7 +733,7 @@
         <div class="inline-form">
           <code id="sponsorEmail">3102327602@qq.com</code>
           <button class="ghost-btn" id="btnCopySponsor">复制邮箱</button>
-          <a class="ghost-btn" style="text-decoration:none" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">邮件联系</a>
+          <a class="ghost-btn" style="text-decoration:none" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">邮件联系</a><a class="ghost-btn" style="text-decoration:none" href="https://afdian.com/a/hang0313" target="_blank" rel="noopener">爱发电赞助</a>
         </div>
         <p class="panel-desc">邮件请备注「MCLite 赞助」和你的称呼，方便回复。</p>
       </div>
@@ -753,6 +805,30 @@
       <div class="modal-btns">
         <button class="pcl-ghost" id="modalCancel">取消</button>
         <button class="pcl-primary" id="modalStart">开始下载</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 自动更新 -->
+<div class="modal-mask" id="updateModal" hidden>
+  <div class="pcl-modal" style="width:min(620px,94vw)">
+    <div class="modal-head">
+      <div>
+        <span class="modal-tag">自动更新</span>
+        <h3>发现新版本 <span id="updateLatest" class="mono"></span></h3>
+      </div>
+      <button class="modal-x" id="updateClose">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="margin:0 0 10px">当前版本 <b id="updateCurrent" class="mono"></b></p>
+      <pre class="update-notes" id="updateNotes"></pre>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-source">来自 GitHub Release</span>
+      <div class="modal-btns">
+        <button class="pcl-ghost" id="updateLater">稍后</button>
+        <button class="pcl-primary" id="updateGo">前往下载</button>
       </div>
     </div>
   </div>

@@ -304,6 +304,7 @@ public final class AndroidPlatform implements Platform {
     @Override
     public String appVersion(String pkg) {
         try {
+            if (pkg == null || pkg.isEmpty()) pkg = act.getPackageName();
             PackageInfo pi = act.getPackageManager().getPackageInfo(pkg, 0);
             return pi.versionName == null ? "" : pi.versionName;
         } catch (Throwable t) {
@@ -364,6 +365,7 @@ public final class AndroidPlatform implements Platform {
             o.put("sdk", Build.VERSION.SDK_INT);
             o.put("android", Build.VERSION.RELEASE);
             o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+            o.put("package", act.getPackageName());
             o.put("heap", Runtime.getRuntime().maxMemory() / 1048576L);
             o.put("cores", Runtime.getRuntime().availableProcessors());
             o.put("storageOk", storageReady());
@@ -442,26 +444,6 @@ public final class AndroidPlatform implements Platform {
     @Override
     public List<JSONObject> runtimes() {
         List<JSONObject> out = new ArrayList<JSONObject>();
-        // 混合包：Pojav 渲染层就在本 APK 里，把它自己作为可用运行环境
-        try {
-            String pkg = act.getPackageName();
-            if (pkg.contains("pojav") || pkg.contains("mclite.mobile")) {
-                JSONObject self = new JSONObject();
-                File dir = Launcher.get().gameDir();
-                int n = 0;
-                File[] vs = new File(dir, "versions").listFiles();
-                if (vs != null) for (File f : vs) if (f.isDirectory()) n++;
-                self.put("pkg", pkg);
-                self.put("name", "MCLite Pojav");
-                self.put("dir", dir.getAbsolutePath());
-                self.put("installed", true);
-                self.put("exists", true);
-                self.put("writable", true);
-                self.put("current", true);
-                self.put("versions", n);
-                out.add(self);
-            }
-        } catch (Throwable ignored) { }
         try {
             JSONObject scan = RuntimeDetector.scan(act, Config.gameDir().getAbsolutePath(),
                     storageReady());
@@ -478,10 +460,25 @@ public final class AndroidPlatform implements Platform {
 
     @Override
     public boolean launchRuntime(String versionId, File gameDir) {
-        // 混合包：直接把版本交给 Pojav GameActivity，失败再退回 Pojav 版本列表
-        if (PojavBridge.launchGame(act, versionId)) return true;
-        PojavBridge.openLauncher(act);
-        return true;
+        String[] prefer = {
+                "net.kdt.pojavlaunch", "net.kdt.pojavlaunch.debug",
+                "com.movtery.zalithlauncher", "org.angelauramc.amethyst",
+                "org.angelauramc.amethyst.debug",
+        };
+        for (String pkg : prefer) {
+            if (!isAppInstalled(pkg)) continue;
+            try {
+                Intent i = act.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i == null) continue;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                // 不同启动器不认这两个 extra，但填了也不会坏事；认的就能直接定位到版本
+                i.putExtra("mclite.version", versionId == null ? "" : versionId);
+                i.putExtra("mclite.gameDir", gameDir == null ? "" : gameDir.getAbsolutePath());
+                act.startActivity(i);
+                return true;
+            } catch (Throwable ignored) { }
+        }
+        return false;
     }
 
     @Override

@@ -2566,6 +2566,36 @@
     try { await api("/api/modpack/open"); } catch (e) { toast(e.message, "err"); }
   });
 
+
+  // ---------- 自动更新检查 ----------
+  (function checkUpdate() {
+    const modal = $("#updateModal");
+    if (!modal) return;
+    const close = () => { modal.hidden = true; };
+    $("#updateClose").addEventListener("click", close);
+    $("#updateLater").addEventListener("click", close);
+    modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+    setTimeout(async () => {
+      try {
+        const d = await api("/api/update");
+        if (!d || !d.ok || !d.has_update) return;
+        $("#updateLatest").textContent = "v" + d.latest;
+        $("#updateCurrent").textContent = d.current || "?";
+        $("#updateNotes").textContent = d.notes || "有新版本可用，建议更新到最新版。";
+        $("#updateGo").onclick = () => {
+          const url = d.url || d.page;
+          if (!url) return;
+          try {
+            if (typeof Android !== "undefined" && Android.openUrl) Android.openUrl(url);
+            else window.open(url, "_blank");
+          } catch (e) { window.open(url, "_blank"); }
+        };
+        modal.hidden = false;
+      } catch (e) { /* 离线或 GitHub 限流时静默 */ }
+    }, 1800);
+  })();
+
   // ---------- 初始化 ----------
   loadStatus();
   startTaskPolling();

@@ -1982,3 +1982,11 @@ body[data-theme="sand"] .nav-item.active { background: rgba(180,83,9,.10); }
   width: 132px; height: 132px; border-radius: 10px;
   background: #fff; padding: 6px; margin: 2px auto;
 }
+/* ===== 自动更新 ===== */
+.update-notes {
+  max-height: 260px; overflow: auto; white-space: pre-wrap;
+  margin: 0; padding: 12px 14px; border-radius: 10px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  color: var(--text-2); font-size: 12px; line-height: 1.75;
+  font-family: inherit;
+}
