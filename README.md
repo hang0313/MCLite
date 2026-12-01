@@ -1,4 +1,4 @@
-﻿# MCLite 启动器
+# MCLite 启动器
 
 一个开源的《我的世界》(Minecraft) PC 版第三方启动器。纯 Python、**零第三方依赖**（核心启动器仅用标准库），界面用内嵌 WebView 渲染，界面清爽，下载飞快。
 
@@ -129,10 +129,11 @@ pip install pyinstaller pywebview
 
 ## 目录结构
 
-- core/、web/、launcher.py、desktop.py：PC 版
-- mobile/：Android 稳定版源码（不含内置 JRE，运行打包脚本前按说明放入 ndroid/assets/java）
-- pojav/：Android 内置 Pojav 渲染器版本源码（GPLv3，见 pojav/LICENSE）
+- `core/`、`web/`、`launcher.py`、`desktop.py`：PC 版
+- `mobile/`：Android 稳定版源码（不含内置 JRE，运行打包脚本前按说明放入 `android/assets/java`）
+- `pojav/`：Android 内置 Pojav 渲染器版本源码（GPLv3，见 `pojav/LICENSE`）
 
 ## 赞助 MCLite
 
-邮箱：**3102327602@qq.com**（标题备注 MCLite 赞助；赞助/定制/服务器支持）
+邮箱：**3102327602@qq.com**（标题备注 `MCLite 赞助`；赞助/定制/服务器支持）
+
