@@ -124,3 +124,15 @@ pip install pyinstaller pywebview
 - 邮箱：**3102327602@qq.com**
 - 邮件标题建议：MCLite 赞助 
 - 赞助、定制、服务器支持都可以邮件联系。
+
+---
+
+## 目录结构
+
+- core/、web/、launcher.py、desktop.py：PC 版
+- mobile/：Android 稳定版源码（不含内置 JRE，运行打包脚本前按说明放入 ndroid/assets/java）
+- pojav/：Android 内置 Pojav 渲染器版本源码（GPLv3，见 pojav/LICENSE）
+
+## 赞助 MCLite
+
+邮箱：**3102327602@qq.com**（标题备注 MCLite 赞助；赞助/定制/服务器支持）
