@@ -100,4 +100,5 @@ java -cp ".build/desktop-classes;.build/org.json.jar" desktop.DesktopMain 8898
 
 ## 赞助 MCLite
 
+爱发电：https://afdian.com/a/hang0313
 邮箱：**3102327602@qq.com**（赞助/定制/服务器支持，标题备注 MCLite 赞助）

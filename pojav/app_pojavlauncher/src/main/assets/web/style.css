@@ -1976,3 +1976,9 @@ body[data-theme="sand"] .nav-item.active { background: rgba(180,83,9,.10); }
   .sponsor-grid { grid-template-columns: 1fr; }
   .sponsor-hero { padding: 16px; }
 }
+.sponsor-afdian { align-items: center; text-align: center; }
+.sponsor-afdian .sponsor-btn { width: 100%; margin-top: auto; }
+.sponsor-afdian-qr {
+  width: 132px; height: 132px; border-radius: 10px;
+  background: #fff; padding: 6px; margin: 2px auto;
+}
