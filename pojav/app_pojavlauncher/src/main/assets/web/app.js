@@ -134,6 +134,9 @@
     btn.addEventListener("click", () => gotoPage(btn.dataset.page, true));
   });
 
+  // 允许原生层（游戏内菜单的「陶瓦联机」）直接打开联机页
+  window.mcliteOpenPage = (name) => gotoPage(name, true);
+
   // ---------- 状态 ----------
   async function loadStatus() {
     try {

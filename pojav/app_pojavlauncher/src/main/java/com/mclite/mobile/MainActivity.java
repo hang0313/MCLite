@@ -175,6 +175,10 @@ public class MainActivity extends Activity {
                 view.evaluateJavascript(
                         "window.open=function(u){try{Android.openUrl(u)}catch(e){}return null;};",
                         null);
+                if ("multiplayer".equals(getIntent().getStringExtra("mclite_page"))) {
+                    view.evaluateJavascript(
+                            "window.mcliteOpenPage&&window.mcliteOpenPage('multiplayer')", null);
+                }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {

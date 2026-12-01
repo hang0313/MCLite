@@ -217,6 +217,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     case 2: dialogSendCustomKey(); break;
                     case 3: openQuickSettings(); break;
                     case 4: openCustomControls(); break;
+                    case 5: openMCLiteMultiplayer(); break;
                 }
                 drawerLayout.closeDrawers();
             };
@@ -412,6 +413,18 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
     private void openLogOutput() {
         loggerView.setVisibility(View.VISIBLE);
+    }
+
+    private void openMCLiteMultiplayer() {
+        try {
+            Intent i = new Intent();
+            i.setClassName(this, "com.mclite.mobile.MainActivity");
+            i.putExtra("mclite_page", "multiplayer");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Throwable t) {
+            Tools.showError(this, t);
+        }
     }
 
     private void openQuickSettings() {

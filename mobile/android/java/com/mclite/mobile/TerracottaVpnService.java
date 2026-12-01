@@ -16,8 +16,14 @@ public final class TerracottaVpnService extends VpnService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        TerracottaAndroidAPI.VpnServiceRequest request =
-                TerracottaAndroidAPI.getPendingVpnServiceRequest();
+        TerracottaAndroidAPI.VpnServiceRequest request;
+        try {
+            request = TerracottaAndroidAPI.getPendingVpnServiceRequest();
+        } catch (Throwable noRequest) {
+            // 无待处理请求时系统仍可能拉起服务，直接退出，不能让进程崩
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (request == null) {
             stopSelf();
             return START_NOT_STICKY;

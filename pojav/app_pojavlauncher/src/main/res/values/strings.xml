@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
     <string name="app_name">MCLite</string>
@@ -117,6 +117,7 @@
 
     <!-- MainActivity: Menu advanced controls -->
     <string name="control_forceclose">Force close</string>
+    <string name="mclite_terracotta">Terracotta</string>
     <string name="control_viewout">Log output</string>
     <string name="control_adebug">Input Debug</string>
     <string name="control_customkey">Send custom keycode</string>
