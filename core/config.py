@@ -1,4 +1,4 @@
-"""全局配置与路径管理。"""
+﻿"""全局配置与路径管理。"""
 from __future__ import annotations
 
 import json
@@ -34,8 +34,14 @@ DEFAULT_CONFIG = {
     "java_path": "",
     # 缺少匹配 Java 时自动下载 Mojang 官方运行时
     "auto_java": True,
+    # 打开启动器就检查游戏文件，缺了/坏了自动补
+    "auto_selfcheck": True,
+    # 自检顺带补贴图音效（不挡启动，几百 MB；按流量计费时可以关）
+    "auto_assets": True,
     # 下载源：默认走国内镜像（失败会自动回退官方源，所以默认开更划算）
     "mirror": "bmclapi",
+    # 自建镜像站地址（mirror 设为 mclite 时使用）
+    "mirror_url": "",
     # 一次性迁移标记（老配置默认是官方源，升级后切到镜像；用户之后改回来不会再被覆盖）
     "mirror_migrated": False,
 }

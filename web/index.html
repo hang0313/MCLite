@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MCLite · 我的世界启动器</title>
+<link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="selfcheck.css">
 </head>
 <body>
 <div class="app">
@@ -13,12 +16,10 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark">
-        <svg viewBox="0 0 32 32" width="30" height="30">
-          <rect x="2" y="2" width="28" height="28" rx="6" fill="#5bcf7a"/>
-          <rect x="6" y="6" width="8" height="8" fill="#0f1216" opacity=".85"/>
-          <rect x="18" y="6" width="8" height="8" fill="#0f1216" opacity=".35"/>
-          <rect x="6" y="18" width="8" height="8" fill="#0f1216" opacity=".35"/>
-          <rect x="18" y="18" width="8" height="8" fill="#0f1216" opacity=".85"/>
+        <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="7.5" stroke-width="1.5" opacity=".5"/>
+          <path d="M8.6 23.6V10.4L16 16.7l7.4-6.3v13.2" stroke-width="2.7"/>
+          <path d="M8.6 10.4 16 16.7l7.4-6.3" stroke-width="1.2" opacity=".45"/>
         </svg>
       </div>
       <div>
@@ -88,6 +89,7 @@
           <p class="sub">Java Edition · 原版与模组加载器统一入口</p>
         </div>
         <div class="head-actions">
+          <button class="ghost-btn" id="btnSelfCheck">自检</button>
           <button class="ghost-btn" id="btnRefreshHome">刷新</button>
         </div>
       </header>
@@ -160,6 +162,7 @@
             <h2>下载游戏</h2>
             <p>选择版本后，启动器会自动下载本体、依赖库、资源文件，全程可查看进度</p>
           </div>
+          <button class="pcl-ghost" id="btnMirrorSite">镜像站</button>
           <button class="pcl-ghost" id="btnReloadVersions">刷新列表</button>
         </div>
 
@@ -448,6 +451,32 @@
         </div>
       </div>
 
+      <div class="panel wan-panel" id="terraPanel">
+        <div class="wan-head">
+          <h3>陶瓦联机</h3>
+          <span class="wan-badge" id="terraBadge">未启动</span>
+        </div>
+        <p class="panel-desc">和 FCL、PCL CE、HMCL 的「陶瓦联机」直接互通。房主先进入存档并对局域网开放，
+          再点「创建房间」；加入方粘贴对方的邀请码即可。不需要公网 IP，也不用端口映射。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <input id="terraPlayer" placeholder="你的游戏名（可留空）" style="flex:1 1 180px;min-width:0">
+          <button class="primary-btn" id="terraHost">创建房间</button>
+          <button class="ghost-btn" id="terraLeave">离开/重置</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="terraCode" placeholder="FCL / PCL CE 的邀请码，如 U/XXXX-XXXX-XXXX-XXXX"
+                 style="flex:1 1 260px;min-width:0">
+          <button class="primary-btn" id="terraJoin">加入房间</button>
+        </div>
+        <div id="terraState" class="muted" style="margin-top:9px;font-size:12px;line-height:1.7">未启动</div>
+        <div id="terraRoomRow" hidden style="margin-top:6px;font-size:12.5px">
+          邀请码：<code id="terraRoom" style="font-size:14px;color:var(--green)"></code>
+          <button class="ghost-btn" data-copy="terraRoom" style="padding:3px 9px;margin-left:6px">复制</button>
+        </div>
+        <div id="terraMembers" class="muted" style="margin-top:6px;font-size:11.5px"></div>
+        <div id="terraHint" class="muted" style="margin-top:4px;font-size:11.5px;line-height:1.6"></div>
+      </div>
+
       <div class="mp-grid">
         <div class="panel">
           <h3>创建互通房间</h3>
@@ -601,6 +630,13 @@
           <div class="seg" id="themeSeg">
             <button data-theme="dark">深色</button>
             <button data-theme="light">浅色</button>
+            <button data-theme="midnight">午夜蓝</button>
+            <button data-theme="forest">森林</button>
+            <button data-theme="ember">暖阳</button>
+            <button data-theme="sakura">樱花</button>
+            <button data-theme="ocean">深海</button>
+            <button data-theme="amethyst">紫晶</button>
+            <button data-theme="sand">沙丘</button>
           </div>
         </div>
 
@@ -637,10 +673,34 @@
         </div>
       </div>
 
+      <div class="panel sponsor-panel" style="margin-bottom:14px">
+        <h3>赞助 MCLite</h3>
+        <p class="panel-desc">
+          如果 MCLite 帮到了你，欢迎赞助支持持续维护。赞助、定制、服务器支持请发邮件到：
+        </p>
+        <div class="inline-form">
+          <code id="sponsorEmail">3102327602@qq.com</code>
+          <button class="ghost-btn" id="btnCopySponsor">复制邮箱</button>
+          <a class="ghost-btn" style="text-decoration:none" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">邮件联系</a>
+        </div>
+        <p class="panel-desc">邮件请备注「MCLite 赞助」和你的称呼，方便回复。</p>
+      </div>
+
       <div class="panel" style="margin-bottom:14px">
         <h3>Java 自动下载</h3>
         <p class="panel-desc">开启后，安装或启动游戏时若缺少匹配版本的 Java，会自动从 Mojang 官方源下载并配置，无需手动操作。</p>
         <label class="check"><input type="checkbox" id="setAutoJava" checked> 自动下载缺失的 Java 运行时（推荐）</label>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <h3>启动自检</h3>
+        <p class="panel-desc">
+          启动器一打开就检查：Java 在不在、client jar / 依赖库 / 资源索引全不全，
+          缺了或损坏了自动重新下载。首页右上角的「自检」随时可以手动再来一次。
+        </p>
+        <label class="check" style="display:flex"><input type="checkbox" id="setAutoSelfCheck" checked> 启动时自动检查并补齐游戏文件</label>
+        <label class="check" style="display:flex;margin-top:8px"><input type="checkbox" id="setAutoAssets" checked>
+          顺带补齐贴图音效（不挡启动，几百 MB，按流量计费可关）</label>
       </div>
 
       <h3 class="section-title">Java 运行时</h3>
@@ -712,6 +772,21 @@
 
 <div class="toast-wrap" id="toastWrap"></div>
 
+<div class="modal-mask" id="mirrorMask" hidden>
+  <div class="pcl-modal" style="width:min(1180px,96vw);height:min(780px,92vh);display:flex;flex-direction:column;padding:0">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)">
+      <b style="font-size:15px">MCLite 镜像站</b>
+      <span class="muted" id="mirrorSiteUrl" style="font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button class="ghost-btn" id="mirrorReload">刷新</button>
+      <button class="ghost-btn" id="mirrorClose">关闭</button>
+    </div>
+    <iframe id="mirrorFrame" title="MCLite 镜像站" style="flex:1;width:100%;border:0;background:#fff"></iframe>
+  </div>
+</div>
+
 <script src="app.js"></script>
+<!-- 启动自检：查缺失/损坏的 Java 与游戏文件并自动补 -->
+<script src="selfcheck.js"></script>
+
 </body>
 </html>

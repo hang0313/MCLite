@@ -1,4 +1,4 @@
-/* ===== MCLite Launcher 前端逻辑 ===== */
+﻿/* ===== MCLite Launcher 前端逻辑 ===== */
 (() => {
   "use strict";
 
@@ -642,6 +642,47 @@
   });
   $("#verFilter").addEventListener("input", () => renderVersions());
   $("#onlyInstalled").addEventListener("change", () => renderVersions());
+  let MIRROR_URL = "";
+
+  async function openMirrorSite() {
+    try {
+      const d = await api("/api/mirror/site");
+      MIRROR_URL = (d.url || "").replace(/\/+$/, "");
+      if (!MIRROR_URL) return toast("镜像站还没启动", "err");
+      $("#mirrorSiteUrl").textContent = MIRROR_URL;
+      $("#mirrorFrame").src = MIRROR_URL + "/";
+      $("#mirrorMask").hidden = false;
+    } catch (e) { toast("打开镜像站失败：" + e.message, "err"); }
+  }
+
+  function closeMirrorSite() {
+    $("#mirrorMask").hidden = true;
+    $("#mirrorFrame").src = "about:blank";
+  }
+
+  $("#btnMirrorSite").addEventListener("click", openMirrorSite);
+  $("#mirrorClose").addEventListener("click", closeMirrorSite);
+  $("#mirrorReload").addEventListener("click", () => {
+    if (MIRROR_URL) $("#mirrorFrame").src = MIRROR_URL + "/?t=" + Date.now();
+  });
+  $("#mirrorMask").addEventListener("click", (e) => {
+    if (e.target === $("#mirrorMask")) closeMirrorSite();
+  });
+
+  // 镜像站表格里的「安装到启动器」通过 postMessage 回来
+  window.addEventListener("message", async (e) => {
+    const d = e.data;
+    if (!d || d.type !== "mclite-install" || !d.version) return;
+    try {
+      await api("/api/mirror/use", { body: { url: MIRROR_URL } });
+      await api("/api/install", { body: { version: d.version } });
+      startTaskPolling();
+      toast("开始从镜像站安装 " + d.version);
+    } catch (err) {
+      toast("从镜像站安装失败：" + err.message, "err");
+    }
+  });
+
   $("#btnReloadVersions").addEventListener("click", async () => {
     try {
       loadVersions(true);
@@ -1244,6 +1285,13 @@
 
     const converted = (r.converted || []);
     const manual = (r.manual || []);
+    const saved = data.dir
+      ? `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px;font-size:11.5px;color:var(--text-3)">
+           <span>📁 已自动保存到</span>
+           <code style="font-size:11px;word-break:break-all;flex:1 1 220px">${esc(data.dir)}</code>
+           <button class="ghost-btn" data-open-convert="${esc(data.dir)}">打开文件夹</button>
+         </div>`
+      : "";
 
     box.innerHTML = `
       <div class="cr-head">
@@ -1257,6 +1305,7 @@
         </div>
         <div class="cr-files">${files}</div>
       </div>
+      ${saved}
       <div class="cr-stats">${stats}</div>
       <div class="cr-section">
         <h4>已自动迁移 ${converted.length} 项</h4>
@@ -1276,6 +1325,13 @@
   }
 
   $("#convertResult").addEventListener("click", async (e) => {
+    const open = e.target.closest("[data-open-convert]");
+    if (open) {
+      try {
+        await api("/api/convert/open?dir=" + encodeURIComponent(open.dataset.openConvert));
+      } catch (err) { toast(err.message, "err"); }
+      return;
+    }
     const b = e.target.closest("[data-send]");
     if (!b) return;
     b.disabled = true;
@@ -1582,6 +1638,10 @@
     $("#setJvmArgs").value = state.config.jvm_args || "";
     $("#setClientId").value = state.config.client_id || "";
     $("#setAutoJava").checked = state.config.auto_java !== false;
+    const asc = $("#setAutoSelfCheck");
+    if (asc) asc.checked = state.config.auto_selfcheck !== false;
+    const aas = $("#setAutoAssets");
+    if (aas) aas.checked = state.config.auto_assets !== false;
     $$("#mirrorSeg button").forEach((b) =>
       b.classList.toggle("active", b.dataset.mirror === (state.config.mirror || "mojang")));
 
@@ -1596,6 +1656,20 @@
         </div>`).join("");
     }
   }
+
+  const sponsorCopy = $("#btnCopySponsor");
+  if (sponsorCopy) sponsorCopy.addEventListener("click", async () => {
+    const email = "3102327602@qq.com";
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(email);
+      else {
+        const ta = document.createElement("textarea");
+        ta.value = email; document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); ta.remove();
+      }
+      toast("赞助邮箱已复制：" + email);
+    } catch (e) { toast("复制失败，请手动选择邮箱", "err"); }
+  });
 
   $("#btnSaveGameDir").addEventListener("click", async () => {
     try {
@@ -1651,6 +1725,20 @@
       toast(e.target.checked ? "Java 自动下载已开启" : "Java 自动下载已关闭");
     } catch (err) { toast(err.message, "err"); e.target.checked = !e.target.checked; }
   });
+
+  const bindCheck = (sel, key, onMsg, offMsg) => {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener("change", async (e) => {
+      try {
+        const d = await api("/api/config", { body: { [key]: e.target.checked } });
+        state.config = d.config;
+        toast(e.target.checked ? onMsg : offMsg);
+      } catch (err) { toast(err.message, "err"); e.target.checked = !e.target.checked; }
+    });
+  };
+  bindCheck("#setAutoSelfCheck", "auto_selfcheck", "启动自检已开启", "启动自检已关闭（仍可手动点「自检」）");
+  bindCheck("#setAutoAssets", "auto_assets", "自检会顺带补齐贴图音效", "自检不再下载贴图音效");
 
   $("#btnSaveClientId").addEventListener("click", async () => {
     const cid = $("#setClientId").value.trim();
@@ -1733,6 +1821,7 @@
   /* ---------------- 跨网络联机 ---------------- */
 
   const WAN = { loaded: false, info: null, wanAddr: "", ports: {} };
+  const TERRA = { busy: false, timer: null, last: null };
 
   function wanPorts() {
     return {
@@ -1898,6 +1987,7 @@
   async function loadMultiplayer() {
     if (!mp.versionsLoaded) loadMpVersions();
     loadWan();
+    loadTerracotta();
     try {
       if (!mp.status) {
         const info = await api("/api/lan/info");
@@ -1995,6 +2085,142 @@
 
   $("#btnWanUpnp").addEventListener("click", wanUpnp);
   $("#btnWanProbe").addEventListener("click", wanProbe);
+
+  // ---------------- 陶瓦联机 ----------------
+  function terraBadge(text, cls) {
+    const b = $("#terraBadge");
+    if (!b) return;
+    b.textContent = text;
+    b.className = "wan-badge" + (cls ? " " + cls : "");
+  }
+
+  function terraName() {
+    return ($("#terraPlayer").value || "").trim();
+  }
+
+  function terraRender(d) {
+    TERRA.last = d;
+    if (!d || d.ok === false) {
+      terraBadge("未启动", "bad");
+      $("#terraState").textContent = (d && d.error) || "陶瓦没有启动";
+      $("#terraRoomRow").hidden = true;
+      $("#terraMembers").textContent = "";
+      return;
+    }
+    const st = String(d.state || "waiting");
+    const room = d.room || "";
+    const names = { HOST: "房主", LOCAL: "本机", GUEST: "玩家" };
+    const members = (d.profiles || []).map((p) =>
+      `${p.name || "匿名"}（${names[p.kind] || p.kind || "玩家"}）`).join(" · ");
+    $("#terraMembers").textContent = members ? "房间成员：" + members : "";
+    $("#terraRoomRow").hidden = !room;
+    if (room) $("#terraRoom").textContent = room;
+
+    const map = {
+      waiting: ["待机", "", "点「创建房间」开房，或填邀请码加入。"],
+      "host-scanning": ["等待局域网世界", "warn",
+        "请在游戏里进入存档 → 对局域网开放。陶瓦会自动扫描到端口。"],
+      "host-starting": ["正在创建房间…", "warn", "马上就好。"],
+      "host-ok": ["房间已就绪", "ok",
+        "把邀请码发给 FCL / PCL CE / HMCL 的玩家，他们粘贴即可加入。"],
+      "guest-connecting": ["正在连接…", "warn", "正在通过陶瓦 P2P 连接房主。"],
+      "guest-starting": ["正在组网…", "warn",
+        "NAT 难度：" + (d.difficulty || "UNKNOWN") + "，请稍等。"],
+      "guest-ok": ["已加入", "ok",
+        "打开游戏的「多人游戏」就能看到局域网房间；直连地址：" + (d.url || "127.0.0.1")],
+      exception: ["连接异常", "bad", terraErrorText(d.type)],
+    };
+    const it = map[st] || [st, "", ""];
+    terraBadge(it[0], it[1]);
+    $("#terraState").textContent = st === "host-ok"
+      ? "房间已就绪，等待其他玩家加入"
+      : (st === "guest-ok" ? "已加入房间" : it[0]);
+    $("#terraHint").textContent = it[2];
+
+    $("#terraHost").disabled = TERRA.busy || st !== "waiting" && st !== "exception";
+    $("#terraJoin").disabled = TERRA.busy || st !== "waiting" && st !== "exception";
+    $("#terraLeave").disabled = TERRA.busy || st === "waiting";
+  }
+
+  function terraErrorText(type) {
+    const m = {
+      0: "连不上房主：房间已关闭或网络不稳定。",
+      1: "与房主的连接中断。",
+      2: "加入方的陶瓦组网崩溃了，点「离开/重置」再试。",
+      3: "房主的陶瓦组网崩溃了，请房主重开。",
+      4: "房主退出了存档，房间自动关闭。",
+      5: "陶瓦协议错误，请更新版本后重试。",
+    };
+    return m[type] || "连接异常，点「离开/重置」后重试。";
+  }
+
+  async function terraRefresh() {
+    if (!$("#page-multiplayer").classList.contains("active")) return;
+    try {
+      const d = await api("/api/terracotta/status");
+      terraRender(d);
+    } catch (e) {
+      terraBadge("不可用", "bad");
+      $("#terraState").textContent = e.message;
+    }
+  }
+
+  function loadTerracotta() {
+    terraRefresh();
+    if (!TERRA.timer) TERRA.timer = setInterval(terraRefresh, 1500);
+  }
+
+  async function terraPrepare() {
+    try { await api("/api/terracotta/prepare", { body: {} }); } catch { /* PC 无此接口 */ }
+  }
+
+  async function terraHost() {
+    if (TERRA.busy) return;
+    TERRA.busy = true;
+    try {
+      await terraPrepare();
+      const d = await api("/api/terracotta/start", { body: { player: terraName() } });
+      terraRender(d);
+      toast("已创建陶瓦房间，请在游戏里开放局域网世界");
+    } catch (e) {
+      toast("创建房间失败：" + e.message, "err");
+    } finally {
+      TERRA.busy = false;
+      terraRefresh();
+    }
+  }
+
+  async function terraJoin() {
+    const room = ($("#terraCode").value || "").trim();
+    if (!room) return toast("先粘贴邀请码", "err");
+    if (TERRA.busy) return;
+    TERRA.busy = true;
+    try {
+      await terraPrepare();
+      const d = await api("/api/terracotta/join", {
+        body: { room, player: terraName() },
+      });
+      terraRender(d);
+      toast("正在加入陶瓦房间…");
+    } catch (e) {
+      toast("加入失败：" + e.message, "err");
+    } finally {
+      TERRA.busy = false;
+      terraRefresh();
+    }
+  }
+
+  async function terraLeave() {
+    try {
+      const d = await api("/api/terracotta/leave", { body: {} });
+      terraRender(d);
+      toast("已离开陶瓦房间");
+    } catch (e) { toast(e.message, "err"); }
+  }
+
+  $("#terraHost").addEventListener("click", terraHost);
+  $("#terraJoin").addEventListener("click", terraJoin);
+  $("#terraLeave").addEventListener("click", terraLeave);
 
   $("#btnWanCopy").addEventListener("click", async () => {
     if (!WAN.wanAddr) return toast("没有可复制的公网地址", "err");
@@ -2155,12 +2381,22 @@
   }
 
   // ---------- 主题 ----------
+  const THEME_COLORS = {
+    dark: "#0d1014", light: "#f4f6fa", midnight: "#070b16",
+    forest: "#07110c", ember: "#120b08", sakura: "#fdf3f7",
+    ocean: "#04121a", amethyst: "#0b0714", sand: "#f7f1e3",
+  };
+
   function applyTheme(t) {
-    document.body.classList.toggle("light", t === "light");
+    if (!THEME_COLORS[t]) t = "dark";
+    const light = t === "light" || t === "sakura" || t === "sand";
+    document.body.classList.toggle("light", light);
+    document.body.classList.toggle("theme-alt", !light && t !== "dark");
+    document.body.dataset.theme = t;
     $$("#themeSeg button").forEach((b) =>
       b.classList.toggle("active", b.dataset.theme === t));
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", t === "light" ? "#f4f6fa" : "#0d1014");
+    if (meta) meta.setAttribute("content", THEME_COLORS[t] || "#0d1014");
     try { localStorage.setItem("mclite.theme", t); } catch { /* 隐私模式 */ }
   }
 
@@ -2308,6 +2544,10 @@
   // ---------- 初始化 ----------
   loadStatus();
   startTaskPolling();
+
+  // 给自检脚本留两个入口：跑完自检要刷新首页，报错要用同一套 toast
+  window.mcliteRefresh = loadStatus;
+  window.mcliteToast = toast;
 
   // 支持 ?page=multiplayer 这类直达链接（放在初始化最后，此时所有常量都已就绪）
   (function deepLink() {

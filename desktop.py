@@ -27,6 +27,14 @@ def free_port() -> int:
 
 def main() -> None:
     config.ensure_dirs()
+
+    # 镜像服务合在启动器里：手机和 PC 在同一 WiFi 时自动发现。
+    try:
+        from core import mirror_service
+        mirror_service.start(config.ROOT / "mirror_data", 8723)
+    except Exception as e:  # noqa: BLE001
+        print(f"[mirror] 未启动（端口被占用或数据缺失）：{e}")
+
     port = free_port()
 
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -74,6 +82,12 @@ def main() -> None:
         resizable=True,
     )
     webview.start()
+    # 关闭窗口时顺手结束陶瓦子进程，避免下次端口锁残留
+    try:
+        from core import terracotta
+        terracotta.stop()
+    except Exception:
+        pass
     # webview 窗口关闭后，后台服务线程随进程一起结束
     os._exit(0)
 

@@ -143,7 +143,7 @@ def install(version_id: str, slug: str, emit, title: str = "") -> dict:
     pack_path = d / ".pack.mrpack"
     progress("整合包本体", 0, 1)
     net.download(pack_file["url"], pack_path, (pack_file.get("hashes") or {}).get("sha1"),
-                 timeout=180, alts=None)
+                 timeout=180, alts=None, size=int(pack_file.get("size") or 0))
     progress("整合包本体", 1, 1)
     log(f"整合包本体已下载 {pack_path.stat().st_size / 1024:.0f} KB")
 
@@ -192,7 +192,7 @@ def install(version_id: str, slug: str, emit, title: str = "") -> dict:
         def on_file(done, total):
             emit({"kind": "log", "message": f"文件 {done}/{total}"})
 
-        ok, errs = net.download_batch(tasks, workers=16, on_progress=on_file,
+        ok, errs = net.download_batch(tasks, workers=32, on_progress=on_file,
                                       on_bytes=on_bytes)
         if errs:
             for e in errs[:5]:

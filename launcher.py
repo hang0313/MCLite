@@ -9,6 +9,7 @@ import mimetypes
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -23,7 +24,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core import (auth, bedrock, bedrock_game, bedrock_mods, config, convert,  # noqa: E402
-                  crossplay, java, lan, modpack, mods, mojang, tasks, wan, yggdrasil)
+                  crossplay, java, lan, modpack, mods, mojang, selfcheck, tasks,
+                  terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
@@ -222,6 +224,45 @@ def api_version_check(q: dict) -> dict:
     if not vid:
         raise ApiError("缺少 version")
     return {"ok": True, "report": mojang.version_report(vid)}
+
+
+def api_mirror_site(q: dict) -> dict:
+    try:
+        from core import mirror_service
+        st = mirror_service.status()
+        url = st.get("url") or "http://127.0.0.1:8723"
+    except Exception:
+        url = config.load().get("mirror_url") or "http://127.0.0.1:8723"
+    return {"ok": True, "url": url}
+
+
+def api_mirror_use(data: dict) -> dict:
+    url = str(data.get("url") or "").strip().rstrip("/")
+    if not url:
+        raise ApiError("镜像站地址为空")
+    config.save({"mirror": "mclite", "mirror_url": url})
+    return {"ok": True, "url": url}
+
+
+def api_terracotta_status(q: dict) -> dict:
+    return terracotta.status()
+
+
+def api_terracotta_start(data: dict) -> dict:
+    player = str(data.get("player") or "").strip()
+    return terracotta.scanning(player)
+
+
+def api_terracotta_join(data: dict) -> dict:
+    room = str(data.get("room") or "").strip()
+    if not room:
+        raise ApiError("请填写陶瓦邀请码")
+    player = str(data.get("player") or "").strip()
+    return terracotta.guesting(room, player)
+
+
+def api_terracotta_leave() -> dict:
+    return terracotta.waiting()
 
 
 def api_wan_info(q: dict) -> dict:
@@ -594,6 +635,17 @@ def api_mods_open(q: dict) -> dict:
 
 # ---------------- 转换 ----------------
 
+def converted_root() -> Path:
+    p = config.DATA / "converted"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _safe_folder(name: str) -> str:
+    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name or "").strip(" .")
+    return (s[:60] or "converted")
+
+
 def api_convert(data: bytes, filename: str, direction: str) -> dict:
     if len(data) < 100:
         raise ApiError("文件为空或损坏")
@@ -610,14 +662,51 @@ def api_convert(data: bytes, filename: str, direction: str) -> dict:
         res = convert.bedrock_to_java(data, filename)
 
     rep = res["report"]
+    # 每个转换结果自动落到 data/converted/<模组名>/，一个模组一个文件夹。
+    # 文件同时留一份在内存里给「下载」按钮，用户也可以直接打开文件夹拿走。
+    base = ((rep.get("mod") or {}).get("name") or Path(filename).stem or "converted")
+    folder = converted_root() / _safe_folder(str(base))
+    try:
+        if folder.exists():
+            shutil.rmtree(folder)
+    except OSError:
+        pass
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def save_one(name: str, blob: bytes) -> dict:
+        target = folder / name
+        target.write_bytes(blob)
+        return {"name": name, "size": len(blob), "path": str(target)}
+
+    primary = save_one(res["filename"], res["bytes"])
     token = _keep_download(res["bytes"], res["filename"])
-    out = {"ok": True, "report": rep,
-           "files": [{"name": res["filename"], "token": token, "size": len(res["bytes"])}]}
+    primary["token"] = token
+    out = {"ok": True, "report": rep, "dir": str(folder), "files": [primary]}
     if res.get("extra"):
+        extra = save_one(res["extra"]["filename"], res["extra"]["bytes"])
         t2 = _keep_download(res["extra"]["bytes"], res["extra"]["filename"])
-        out["files"].append({"name": res["extra"]["filename"], "token": t2,
-                             "size": len(res["extra"]["bytes"])})
+        extra["token"] = t2
+        out["files"].append(extra)
     return out
+
+
+def api_convert_open(q: dict) -> dict:
+    raw = str(q.get("dir", [""])[0]).strip()
+    root = converted_root().resolve()
+    target = Path(raw).resolve() if raw else root
+    try:
+        target.relative_to(root)
+    except ValueError:
+        raise ApiError("目录不在转换目录内")
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        if os.name == "nt":
+            os.startfile(str(target))  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen(["xdg-open", str(target)])
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(f"无法打开目录: {e}")
+    return {"ok": True, "dir": str(target)}
 
 
 # ---------------- 基岩版 ----------------
@@ -853,6 +942,15 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 self._json({"ok": True, "task_id": tid})
                 return
+            if path == "/api/selfcheck/run":
+                same = tasks.manager.find_active("selfcheck", "启动自检")
+                if same:   # 已经在自检了，让前端跟着看同一个任务
+                    self._json({"ok": True, "task_id": same.id, "joined": True})
+                    return
+                tid = tasks.manager.submit("selfcheck", "启动自检",
+                                           lambda emit: selfcheck.run(emit))
+                self._json({"ok": True, "task_id": tid})
+                return
             if path == "/api/fabric/install":
                 body = self._json_body()
                 vid = body.get("version", "")
@@ -968,6 +1066,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_version_check(q))
         if path == "/api/installed":
             return self._json({"ok": True, "versions": mojang.installed_versions()})
+        if path == "/api/selfcheck":
+            return self._json(selfcheck.state())
         if path == "/api/java":
             return self._json(api_java_list(q))
         if path == "/api/accounts":
@@ -980,6 +1080,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_lan_scan(q))
         if path == "/api/wan/info":
             return self._json(api_wan_info(q))
+        if path == "/api/mirror/site":
+            return self._json(api_mirror_site(q))
+        if path == "/api/terracotta/status":
+            return self._json(api_terracotta_status(q))
         if path == "/api/wan/ports":
             return self._json(api_wan_ports(q))
         if path == "/api/wan/probe":
@@ -1050,6 +1154,8 @@ class Handler(BaseHTTPRequestHandler):
             quoted = urllib.parse.quote(name)
             return self._bytes(data, "application/octet-stream", {
                 "Content-Disposition": f"attachment; filename*=UTF-8''{quoted}"})
+        if path == "/api/convert/open":
+            return self._json(api_convert_open(q))
         self._json({"ok": False, "error": f"未知接口 {path}"}, 404)
 
     def _api_post(self, path: str, body: dict, q: dict):
@@ -1083,6 +1189,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_crossplay_start(body))
         if path == "/api/crossplay/stop":
             return self._json(api_crossplay_stop(body))
+        if path == "/api/terracotta/prepare":
+            return self._json({"ok": True, "granted": True})
+        if path == "/api/mirror/use":
+            return self._json(api_mirror_use(body))
+        if path == "/api/terracotta/start":
+            return self._json(api_terracotta_start(body))
+        if path == "/api/terracotta/join":
+            return self._json(api_terracotta_join(body))
+        if path == "/api/terracotta/leave":
+            return self._json(api_terracotta_leave())
+        if path == "/api/terracotta/stop":
+            return self._json(terracotta.stop())
         if path == "/api/mods/toggle":
             return self._json(api_mods_toggle(body))
         if path == "/api/mods/delete":
@@ -1124,6 +1242,12 @@ def main():
     config.migrate_once()
     mimetypes.add_type("text/javascript", ".js")
     mimetypes.add_type("image/svg+xml", ".svg")
+    # 镜像服务合在启动器里：PC 启动器一开，手机就能在局域网发现
+    try:
+        from core import mirror_service
+        mirror_service.start(config.ROOT / "mirror_data", 8723)
+    except Exception as e:  # noqa: BLE001
+        print(f"[mirror] 未启动（端口被占用或数据缺失）：{e}")
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     url = f"http://{HOST}:{PORT}/"
     print("=" * 56)
@@ -1138,6 +1262,11 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         print("\n已退出")
+    finally:
+        try:
+            terracotta.stop()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

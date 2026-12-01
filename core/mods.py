@@ -279,7 +279,8 @@ def install_from_modrinth(version_id_mc: str, project: str, loader: str = "fabri
     d = config.mods_dir(version_id_mc)
     d.mkdir(parents=True, exist_ok=True)
     dest = d / v["file"]["filename"]
-    net.download(v["file"]["url"], dest, v["file"].get("sha1"))
+    net.download(v["file"]["url"], dest, v["file"].get("sha1"),
+                 size=int(v["file"].get("size") or 0))
     return {"file": dest.name, "name": v["name"], "size": v["file"]["size"],
             "mc_versions": v.get("game_versions", []), "loaders": v.get("loaders", [])}
 
@@ -328,7 +329,7 @@ def install_fabric(mc_version: str, loader_version: str, emit) -> dict:
                       "path": str(config.libraries_dir() / rel)})
     emit({"kind": "log", "message": f"下载 {len(tasks)} 个 Fabric 依赖"})
     if tasks:
-        ok, errs = net.download_batch(tasks, workers=12,
+        ok, errs = net.download_batch(tasks, workers=24,
                                       on_progress=lambda d, t: emit(
                                           {"kind": "progress", "stage": "fabric", "done": d,
                                            "total": t, "percent": d / t * 100 if t else 0}))

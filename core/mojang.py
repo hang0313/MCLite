@@ -29,7 +29,19 @@ _manifest_cache: dict | None = None
 
 
 def apply_mirror(url: str) -> str:
-    table = MIRRORS.get(config.load().get("mirror", "mojang"), {})
+    cfg = config.load()
+    if cfg.get("mirror") == "mclite":
+        base = str(cfg.get("mirror_url") or "http://127.0.0.1:8723").rstrip("/")
+        table = {
+            "https://piston-meta.mojang.com": base,
+            "https://launchermeta.mojang.com": base,
+            "https://launcher.mojang.com": base,
+            "https://piston-data.mojang.com": base,
+            "https://resources.download.minecraft.net": base + "/assets",
+            "https://libraries.minecraft.net": base + "/maven",
+        }
+    else:
+        table = MIRRORS.get(cfg.get("mirror", "mojang"), {})
     for src, dst in table.items():
         if url.startswith(src):
             return dst + url[len(src):]
@@ -442,7 +454,7 @@ class Installer:
                            "done": done, "total": total,
                            "percent": (done / total * 100) if total else 0})
 
-            ok, errs = net.download_batch(tasks, workers=24, on_progress=on_prog,
+            ok, errs = net.download_batch(tasks, workers=48, on_progress=on_prog,
                                           on_bytes=on_bytes)
             self.log(f"基础文件完成 {ok}/{len(tasks)}")
             if errs:
@@ -505,7 +517,7 @@ class Installer:
                                    "done": done, "total": total,
                                    "percent": (done / total * 100) if total else 0})
 
-                    _, aerr = net.download_batch(atasks, workers=48, on_progress=on_aprog,
+                    _, aerr = net.download_batch(atasks, workers=96, on_progress=on_aprog,
                                                  on_bytes=on_abytes)
                     if aerr:
                         self.log(f"{len(aerr)} 个资源文件下载失败（游戏仍可启动，部分贴图/音效可能缺失）", "warn")

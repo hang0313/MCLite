@@ -1593,3 +1593,325 @@ body.light .task-dock { box-shadow: 0 14px 36px rgba(20,40,70,.16), inset 0 1px 
 
 .wan-probe-row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 .wan-probe-row select { padding: 9px 12px; font-size: 13px; }
+
+
+/* ==================================================================
+   多主题：深色 / 浅色 / 午夜蓝 / 森林 / 暖阳 / 樱花
+   变量层覆盖主色，theme-alt 负责把深色主题里的浅色面板换成面板色。
+   ================================================================== */
+
+#themeSeg { flex-wrap: wrap; }
+#themeSeg button { flex: 1 1 auto; white-space: nowrap; }
+
+body[data-theme="midnight"] {
+  --bg: #070b16;
+  --bg-2: #0b1324;
+  --panel: #101a2e;
+  --panel-2: #15213a;
+  --line: #22314f;
+  --line-soft: #18243a;
+  --line-strong: #31456b;
+  --text: #e8efff;
+  --text-2: #a7b7d6;
+  --text-3: #6d80a5;
+  --green: #5aa9ff;
+  --green-dim: #3b82f6;
+  --green-glow: rgba(90, 169, 255, .20);
+  --blue: #7dd3fc;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --purple: #a78bfa;
+  --shadow: 0 16px 42px rgba(0, 0, 0, .55);
+  --brand-bg: linear-gradient(145deg, rgba(90, 169, 255, .24), rgba(90, 169, 255, .05));
+  --nav-active: rgba(90, 169, 255, .15);
+  --btn-text: #04121f;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(59, 130, 246, .18), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(167, 139, 250, .12), transparent 58%),
+    radial-gradient(760px 520px at 55% 108%, rgba(90, 169, 255, .07), transparent 62%);
+}
+
+body[data-theme="forest"] {
+  --bg: #07110c;
+  --bg-2: #0b1a12;
+  --panel: #0f1e16;
+  --panel-2: #14271c;
+  --line: #1d3a2a;
+  --line-soft: #162c20;
+  --line-strong: #2b543b;
+  --text: #e6f7ec;
+  --text-2: #a6c9b2;
+  --text-3: #6b8f78;
+  --green: #6ee7a0;
+  --green-dim: #34b96a;
+  --green-glow: rgba(110, 231, 160, .20);
+  --blue: #7dd3b0;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --purple: #a3e635;
+  --shadow: 0 16px 42px rgba(0, 0, 0, .55);
+  --brand-bg: linear-gradient(145deg, rgba(110, 231, 160, .24), rgba(110, 231, 160, .05));
+  --nav-active: rgba(110, 231, 160, .15);
+  --btn-text: #04140b;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(52, 185, 106, .18), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(163, 230, 53, .10), transparent 58%),
+    radial-gradient(760px 520px at 55% 108%, rgba(110, 231, 160, .06), transparent 62%);
+}
+
+body[data-theme="ember"] {
+  --bg: #120b08;
+  --bg-2: #1a100b;
+  --panel: #21140f;
+  --panel-2: #2b1b14;
+  --line: #3a2419;
+  --line-soft: #2c1b12;
+  --line-strong: #573421;
+  --text: #fbeee6;
+  --text-2: #d3b3a1;
+  --text-3: #9c7864;
+  --green: #ff9f43;
+  --green-dim: #e2761b;
+  --green-glow: rgba(255, 159, 67, .20);
+  --blue: #ffb86b;
+  --amber: #ffd166;
+  --red: #fb7185;
+  --purple: #f472b6;
+  --shadow: 0 16px 42px rgba(0, 0, 0, .55);
+  --brand-bg: linear-gradient(145deg, rgba(255, 159, 67, .24), rgba(255, 159, 67, .05));
+  --nav-active: rgba(255, 159, 67, .15);
+  --btn-text: #1a0d04;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(226, 118, 27, .20), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(251, 113, 133, .10), transparent 58%),
+    radial-gradient(760px 520px at 55% 108%, rgba(255, 209, 102, .06), transparent 62%);
+}
+
+body[data-theme="sakura"] {
+  --bg: #fdf3f7;
+  --bg-2: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #fff6fa;
+  --line: #f0d6e0;
+  --line-soft: #f7e4ec;
+  --line-strong: #e8bfcf;
+  --text: #3a2230;
+  --text-2: #6b4a5a;
+  --text-3: #9a7484;
+  --green: #e85d8a;
+  --green-dim: #d14773;
+  --green-glow: rgba(232, 93, 138, .16);
+  --blue: #8b5cf6;
+  --amber: #d97706;
+  --red: #e11d48;
+  --purple: #a855f7;
+  --shadow: 0 8px 26px rgba(120, 40, 70, .12);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(900px 500px at 12% -10%, rgba(232, 93, 138, .12), transparent 62%),
+    radial-gradient(700px 420px at 96% 4%, rgba(168, 85, 247, .08), transparent 60%);
+}
+
+/* 深色系新主题的公共面板/控件覆盖 */
+body.theme-alt { background-color: var(--bg); color: var(--text); }
+body.theme-alt .sidebar {
+  background: linear-gradient(175deg, var(--bg-2), var(--bg));
+  border-color: var(--line);
+}
+body.theme-alt .panel,
+body.theme-alt .stat,
+body.theme-alt .env-card,
+body.theme-alt .ver-card,
+body.theme-alt .mr-card,
+body.theme-alt .mod-row,
+body.theme-alt .bedrock-state,
+body.theme-alt .account-list > *,
+body.theme-alt .source-card,
+body.theme-alt .pack-row,
+body.theme-alt .pack-tabs,
+body.theme-alt .tc-card,
+body.theme-alt .task-card,
+body.theme-alt .game-env,
+body.theme-alt .pcl-ver {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+body.theme-alt .hero-left {
+  background:
+    radial-gradient(600px 300px at 88% -8%, var(--green-glow), transparent 60%),
+    linear-gradient(150deg, var(--panel-2), var(--panel));
+  border-color: var(--line-strong);
+}
+body.theme-alt .play-btn,
+body.theme-alt .primary-btn {
+  background: linear-gradient(180deg, var(--green), var(--green-dim));
+  color: var(--btn-text);
+  box-shadow: 0 8px 26px var(--green-glow), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+body.theme-alt .brand-mark {
+  background: var(--brand-bg);
+  border-color: var(--green);
+  color: var(--green);
+}
+body.theme-alt .nav-item.active { background: var(--nav-active); }
+body.theme-alt .ghost-btn {
+  background: var(--panel-2);
+  color: var(--text-2);
+  border-color: var(--line);
+}
+body.theme-alt .ghost-btn:hover { background: var(--line-soft); color: var(--text); }
+body.theme-alt input[type="email"],
+body.theme-alt input[type="number"],
+body.theme-alt input[type="text"],
+body.theme-alt input:not([type]),
+body.theme-alt select,
+body.theme-alt textarea,
+body.theme-alt .pcl-input {
+  background: var(--bg-2);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+body.theme-alt .seg { background: var(--bg-2); }
+body.theme-alt .seg button.active {
+  background: var(--panel-2);
+  color: var(--green);
+  box-shadow: none;
+}
+body.theme-alt .tag,
+body.theme-alt .ver-meta span {
+  background: var(--panel-2);
+  color: var(--text-2);
+  border-color: var(--line);
+}
+body.theme-alt .task-dock {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .45);
+}
+body.theme-alt .task-dock-head {
+  background: linear-gradient(110deg, var(--nav-active), transparent);
+}
+body.theme-alt .pcl-group-toggle {
+  background: linear-gradient(90deg, var(--nav-active), transparent);
+}
+body.theme-alt .pcl-modal {
+  background: var(--panel);
+  border-color: var(--line);
+}
+body.theme-alt .pcl-modal .modal-body,
+body.theme-alt .modal-foot {
+  background: var(--panel);
+  border-color: var(--line);
+}
+body.theme-alt .modal-foot .pcl-ghost {
+  background: var(--panel-2);
+  color: var(--text-2);
+}
+body.theme-alt .pcl-seg button.active {
+  background: var(--panel-2);
+  color: var(--green);
+}
+body.theme-alt .loader-card.active {
+  background: var(--panel-2);
+  border-color: var(--green);
+}
+body.theme-alt .log-panel { background: #05080d; }
+
+/* 樱花：浅色底 + 玫瑰强调 */
+body[data-theme="sakura"] .sidebar { background: linear-gradient(180deg, #ffffff, #fdf0f5); }
+body[data-theme="sakura"] .hero-left {
+  background:
+    radial-gradient(600px 300px at 88% -8%, rgba(232, 93, 138, .16), transparent 60%),
+    linear-gradient(150deg, #ffffff, #fdf2f6);
+}
+body[data-theme="sakura"] .play-btn {
+  background: linear-gradient(135deg, #f58bb0, #e05586 70%, #cc3f70);
+  color: #ffffff;
+  box-shadow: 0 10px 30px rgba(232, 93, 138, .32), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+body[data-theme="sakura"] .primary-btn {
+  background: linear-gradient(180deg, #f07aa2, #d94d78);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(232, 93, 138, .24);
+}
+body[data-theme="sakura"] .brand-mark {
+  background: rgba(232, 93, 138, .12);
+  border-color: rgba(232, 93, 138, .35);
+  color: var(--green);
+}
+body[data-theme="sakura"] .nav-item.active { background: rgba(232, 93, 138, .10); }
+body[data-theme="sakura"] .task-dock-head {
+  background: linear-gradient(110deg, rgba(232, 93, 138, .12), rgba(238, 242, 248, .7));
+}
+body[data-theme="sakura"] .task-dock { box-shadow: 0 14px 36px rgba(120, 40, 70, .16), inset 0 1px 0 #fff; }
+
+/* 图标容器跟随主题主色；新 SVG 用 currentColor */
+:root {
+  --brand-bg: linear-gradient(145deg, rgba(74, 222, 128, .18), rgba(74, 222, 128, .04));
+  --nav-active: rgba(74, 222, 128, .14);
+  --btn-text: #04230e;
+}
+.brand-mark {
+  color: var(--green);
+  background: var(--brand-bg);
+  border-color: rgba(74, 222, 128, .28);
+}
+/* 额外三套：深海 / 紫晶 / 沙丘 */
+body[data-theme="ocean"] {
+  --bg: #04121a; --bg-2: #071b26; --panel: #0a2431; --panel-2: #0e2d3d;
+  --line: #164253; --line-soft: #0f3443; --line-strong: #1f5a70;
+  --text: #e4f7ff; --text-2: #9fc7d6; --text-3: #648e9e;
+  --green: #35d6d0; --green-dim: #14a8a5; --green-glow: rgba(53,214,208,.20);
+  --blue: #67e8f9; --amber: #fbbf24; --red: #fb7185; --purple: #a78bfa;
+  --shadow: 0 16px 42px rgba(0,0,0,.55);
+  --brand-bg: linear-gradient(145deg, rgba(53,214,208,.24), rgba(53,214,208,.05));
+  --nav-active: rgba(53,214,208,.15); --btn-text: #031416;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(20,168,165,.20), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(103,232,249,.10), transparent 58%);
+}
+body[data-theme="amethyst"] {
+  --bg: #0b0714; --bg-2: #120b20; --panel: #1a1030; --panel-2: #24163f;
+  --line: #352454; --line-soft: #281a43; --line-strong: #4a3472;
+  --text: #f0e9ff; --text-2: #c0addd; --text-3: #8772a8;
+  --green: #c084fc; --green-dim: #9333ea; --green-glow: rgba(192,132,252,.20);
+  --blue: #a78bfa; --amber: #fbbf24; --red: #fb7185; --purple: #e879f9;
+  --shadow: 0 16px 42px rgba(0,0,0,.55);
+  --brand-bg: linear-gradient(145deg, rgba(192,132,252,.24), rgba(192,132,252,.05));
+  --nav-active: rgba(192,132,252,.15); --btn-text: #160a2a;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(147,51,234,.20), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(232,121,249,.10), transparent 58%);
+}
+body[data-theme="sand"] {
+  --bg: #f7f1e3; --bg-2: #fffdf8; --panel: #ffffff; --panel-2: #fbf5e8;
+  --line: #e8dcc4; --line-soft: #f1e8d6; --line-strong: #d8c6a5;
+  --text: #3a3022; --text-2: #6b5b43; --text-3: #9a8768;
+  --green: #b45309; --green-dim: #92400e; --green-glow: rgba(180,83,9,.16);
+  --blue: #0f766e; --amber: #d97706; --red: #dc2626; --purple: #7c3aed;
+  --shadow: 0 8px 26px rgba(90,60,20,.12);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(900px 500px at 12% -10%, rgba(217,119,6,.10), transparent 62%),
+    radial-gradient(700px 420px at 96% 4%, rgba(15,118,110,.07), transparent 60%);
+}
+body[data-theme="sand"] .sidebar { background: linear-gradient(180deg, #fffdf8, #f6eedf); }
+body[data-theme="sand"] .hero-left {
+  background: radial-gradient(600px 300px at 88% -8%, rgba(180,83,9,.12), transparent 60%),
+              linear-gradient(150deg, #ffffff, #fbf5e8);
+}
+body[data-theme="sand"] .play-btn {
+  background: linear-gradient(135deg, #e7a33c, #b45309); color: #fff;
+  box-shadow: 0 10px 30px rgba(180,83,9,.28);
+}
+body[data-theme="sand"] .primary-btn {
+  background: linear-gradient(180deg, #d98a2b, #a84a08); color: #fff;
+}
+body[data-theme="sand"] .brand-mark { background: rgba(180,83,9,.10); border-color: rgba(180,83,9,.35); color: var(--green); }
+body[data-theme="sand"] .nav-item.active { background: rgba(180,83,9,.10); }

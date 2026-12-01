@@ -217,7 +217,7 @@ def install(major: int, on_progress=None, on_log=None) -> Path:
     zip_path = RUNTIMES / rel["filename"]
     if on_log:
         on_log(f"下载 Java {major}: {rel['release']}")
-    net.download(rel["url"], zip_path)
+    net.download(rel["url"], zip_path, size=int(rel.get("size") or 0))
     target = RUNTIMES / f"jre-{major}"
     if target.exists():
         shutil.rmtree(target, ignore_errors=True)
@@ -323,7 +323,7 @@ def install_mojang(major: int, on_progress=None, on_log=None, component: str | N
         if on_progress:
             on_progress(done, total)
 
-    ok, errs = net.download_batch(tasks, workers=16, on_progress=on_prog)
+    ok, errs = net.download_batch(tasks, workers=24, on_progress=on_prog)
     if errs:
         raise RuntimeError(f"{len(errs)} 个运行时文件下载失败：{errs[0]}")
 

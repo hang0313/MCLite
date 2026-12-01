@@ -15,6 +15,12 @@ from pathlib import Path
 UA = "MCLiteLauncher/1.0 (+local)"
 TIMEOUT = 30
 
+# 大文件分段下载：单个文件超过 8 MB 就开多连接，最多 6 段。
+# 对客户端 jar、Java 运行时、FCL 安装包这种「一个文件几十上百 MB」效果最明显。
+RANGE_THRESHOLD = 8 * 1024 * 1024
+RANGE_MAX_SEGMENTS = 6
+STREAM_CHUNK = 1 << 18
+
 _hdr = {"User-Agent": UA}
 
 
@@ -102,13 +108,16 @@ def sha1_of(path: Path, chunk: int = 1 << 20) -> str:
 
 def download(url: str, dest: Path, expected_sha1: str | None = None,
              retries: int = 3, timeout: int = 60,
-             alts: list[str] | None = None, counter: "ByteCounter | None" = None) -> int:
-    """下载到 .part 再改名，支持断点续传与备用源回退。
+             alts: list[str] | None = None, counter: "ByteCounter | None" = None,
+             size: int = 0) -> int:
+    """下载到 .part 再改名，支持断点续传、备用源回退、大文件多线程分段。
 
     - 已经存在且 sha1 对得上：直接跳过，返回 0
     - 存在但内容不对：删掉重下
     - alts：备用地址（镜像挂了回退官方源），每个文件都按 [主地址, 备用…] 依次试
     - counter：字节计数器，用于汇总整个批次的进度与速度
+    - size：文件大小；≥8 MB 时先尝试多连接 Range 分段（只对新文件生效，
+      有 .part 的走单连接续传，避免把断点搞乱）
     返回 1 表示实际下载过，0 表示本来就完整。
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -132,6 +141,37 @@ def download(url: str, dest: Path, expected_sha1: str | None = None,
         if u and u not in urls:
             urls.append(u)
 
+    # ---- 大文件多连接分段（仅新文件、仅单文件直下或已知 size 的批量任务） ----
+    try:
+        probe = int(size or 0)
+        if not probe and counter is None:
+            probe = _probe_size(url, timeout)
+        if probe >= RANGE_THRESHOLD and not part.exists():
+            try:
+                _parallel_download(urls, part, probe, timeout, counter)
+                if expected_sha1 and sha1_of(part) != expected_sha1:
+                    got = part.stat().st_size if part.exists() else 0
+                    if counter:
+                        counter.retreat(got)
+                    try:
+                        part.unlink()
+                    except OSError:
+                        pass
+                    raise ValueError(f"sha1 不匹配: {dest.name}")
+                os.replace(part, dest)
+                return 1
+            except Exception:
+                # 分段失败就退回单连接，别让「加速」变成下载失败
+                try:
+                    totals = sum(p.stat().st_size for p in part.parent.glob(part.name + ".seg*"))
+                    if counter and totals:
+                        counter.retreat(totals)
+                except OSError:
+                    pass
+                _clean_segments(part)
+    except Exception:
+        _clean_segments(part)
+
     last: Exception | None = None
     for attempt in range(retries):
         for u in urls:
@@ -154,6 +194,111 @@ def download(url: str, dest: Path, expected_sha1: str | None = None,
     except OSError:
         pass
     raise RuntimeError(f"下载失败 {url} -> {dest} :: {last}")
+
+
+def _clean_segments(part: Path) -> None:
+    for p in part.parent.glob(part.name + ".seg*"):
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+
+def _probe_size(url: str, timeout: int) -> int:
+    """HEAD 拿 Content-Length；不支持 HEAD 时用 Range: 0-0 读总大小。"""
+    try:
+        req = _req(url, method="HEAD")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            n = int(r.headers.get("Content-Length") or 0)
+            if n:
+                return n
+    except Exception:  # noqa: BLE001
+        pass
+    return _range_total(url, timeout)
+
+
+def _range_total(url: str, timeout: int) -> int:
+    try:
+        req = _req(url, headers={"Range": "bytes=0-0"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if getattr(r, "status", 200) != 206:
+                return 0
+            cr = r.headers.get("Content-Range") or ""
+            if "/" in cr:
+                tail = cr.rsplit("/", 1)[-1].strip()
+                return int(tail) if tail.isdigit() else 0
+    except Exception:  # noqa: BLE001
+        pass
+    return 0
+
+
+def _parallel_download(urls: list[str], part: Path, size: int, timeout: int,
+                       counter: "ByteCounter | None") -> None:
+    """把一个文件按字节范围拆成多段并发下载，最后拼成 part。"""
+    segs = max(2, min(RANGE_MAX_SEGMENTS, int(size // RANGE_THRESHOLD) + 1))
+    step = size // segs
+    jobs = []
+    for i in range(segs):
+        start = i * step
+        end = size - 1 if i == segs - 1 else (i + 1) * step - 1
+        jobs.append((i, start, end))
+
+    def one(job):
+        idx, start, end = job
+        seg = part.with_name(part.name + f".seg{idx}")
+        last = None
+        for _attempt in range(2):
+            for u in urls:
+                try:
+                    req = _req(u, headers={"Range": f"bytes={start}-{end}"})
+                    with urllib.request.urlopen(req, timeout=timeout) as r:
+                        if getattr(r, "status", 200) != 206:
+                            raise ValueError("服务器不支持 Range")
+                        with open(seg, "wb") as f:
+                            while True:
+                                chunk = r.read(STREAM_CHUNK)
+                                if not chunk:
+                                    break
+                                f.write(chunk)
+                                if counter:
+                                    counter.add(len(chunk))
+                    if seg.stat().st_size != end - start + 1:
+                        raise ValueError("分段长度不对")
+                    return
+                except Exception as e:  # noqa: BLE001
+                    last = e
+                    try:
+                        seg.unlink()
+                    except OSError:
+                        pass
+            time.sleep(0.25)
+        raise RuntimeError(f"分段 {idx} 失败：{last}")
+
+    try:
+        with ThreadPoolExecutor(max_workers=segs) as ex:
+            list(ex.map(one, jobs))
+        with open(part, "wb") as out:
+            for idx, _s, _e in jobs:
+                seg = part.with_name(part.name + f".seg{idx}")
+                with open(seg, "rb") as f:
+                    while True:
+                        chunk = f.read(STREAM_CHUNK)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+        if part.stat().st_size != size:
+            raise ValueError("拼接收到的文件大小不对")
+    except Exception:
+        # 分段失败：把已经计入进度的字节退回去，交给外层单连接重下
+        try:
+            total = sum(p.stat().st_size for p in part.parent.glob(part.name + ".seg*"))
+            if counter and total:
+                counter.retreat(total)
+        except OSError:
+            pass
+        raise
+    finally:
+        _clean_segments(part)
 
 
 def _stream(url: str, part: Path, timeout: int, counter: "ByteCounter | None") -> None:
@@ -187,7 +332,7 @@ def _stream(url: str, part: Path, timeout: int, counter: "ByteCounter | None") -
     mode = "ab" if resumed else "wb"
     with resp, open(part, mode) as f:
         while True:
-            chunk = resp.read(1 << 16)
+            chunk = resp.read(STREAM_CHUNK)
             if not chunk:
                 break
             f.write(chunk)
@@ -258,7 +403,7 @@ class ByteCounter:
             pass
 
 
-def download_batch(tasks: list[dict], workers: int = 16,
+def download_batch(tasks: list[dict], workers: int = 32,
                    on_progress=None, on_error=None, on_bytes=None) -> tuple[int, list[str]]:
     """tasks: [{url, path, sha1, size, alts}]。返回 (成功数, 错误列表)。
 
@@ -275,7 +420,8 @@ def download_batch(tasks: list[dict], workers: int = 16,
 
     def work(t):
         got = download(t["url"], Path(t["path"]), t.get("sha1"),
-                       alts=t.get("alts"), counter=counter)
+                       alts=t.get("alts"), counter=counter,
+                       size=int(t.get("size") or 0))
         if counter and got == 0:
             counter.bump_skip(int(t.get("size") or 0))
 

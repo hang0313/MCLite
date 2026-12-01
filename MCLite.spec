@@ -1,11 +1,11 @@
-# -*- mode: python ; coding: utf-8 -*-
+﻿# -*- mode: python ; coding: utf-8 -*-
 
 
 a = Analysis(
     ['desktop.py'],
     pathex=[],
     binaries=[],
-    datas=[('web', 'web')],
+    datas=[('web', 'web'), ('tools/terracotta', 'tools/terracotta')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
